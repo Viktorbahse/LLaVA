@@ -156,7 +156,6 @@ class LLaVA(nn.Module):
         for p in self.language_model.language_model.parameters():
             p.requires_grad = False
 
-        self.to(device)
         self.dtype = next(self.language_model.language_model.parameters()).dtype
 
     @property

@@ -27,7 +27,7 @@ LR_STAGE2        = 1e-4
 BATCH_SIZE       = 8
 NUM_WORKERS      = 2
 SYSTEM_P_TRAIN   = 0.5                 
-DEVICE           = "cuda" if torch.cuda.is_available() else "cpu" 
+#DEVICE           = "cuda" if torch.cuda.is_available() else "cpu" 
 
 CAPTION_PROMPTS = [
     "Describe this image in detail.",
@@ -162,7 +162,7 @@ class LitLLaVA(pl.LightningModule):
         self.system_p  = system_p
         self.wd        = weight_decay
 
-        self.llava = LLaVA(visual, language, device=DEVICE)
+        self.llava = LLaVA(visual, language)
         if stage == 2:
             self.llava.add_lora()
 
@@ -246,7 +246,7 @@ def _make_loaders(stage: int, batch_size: int, num_workers: int):
 
 
 def _trainer(stage: int, n_epochs: int) -> pl.Trainer:
-    num_gpus = torch.cuda.device_count() if DEVICE == "cuda" else 0
+    num_gpus = torch.cuda.device_count() if torch.cuda.is_available() else 0
     return pl.Trainer(
         max_epochs=n_epochs,
         accelerator="gpu" if num_gpus > 0 else "cpu",
