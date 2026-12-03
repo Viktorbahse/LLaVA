@@ -2,10 +2,10 @@ import json
 import math
 import random
 from pathlib import Path
-from typing import Optional
 
 import lance
 import pytorch_lightning as pl
+from pytorch_lightning.callbacks import RichProgressBar
 import torch
 from torch.utils.data import DataLoader, Dataset
 
@@ -256,7 +256,8 @@ def _trainer(stage: int, n_epochs: int) -> pl.Trainer:
         log_every_n_steps=5,
         gradient_clip_val=1.0,
         default_root_dir=str(CKPT_DIR / f"stage{stage}"),
-        enable_checkpointing=False,    
+        enable_checkpointing=False,   
+        callbacks=[RichProgressBar(leave=True)], 
     )
 
 
