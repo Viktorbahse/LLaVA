@@ -24,7 +24,7 @@ NEUTRAL_SYSTEM = "You are a helpful multimodal assistant."
 N1, N2           = 3, 3                
 LR_STAGE1        = 1e-3                
 LR_STAGE2        = 1e-4                
-BATCH_SIZE       = 4
+BATCH_SIZE       = 8
 NUM_WORKERS      = 2
 SYSTEM_P_TRAIN   = 0.5                 
 DEVICE           = "cuda" if torch.cuda.is_available() else "cpu" 
@@ -227,26 +227,32 @@ def _make_loaders(stage: int, batch_size: int, num_workers: int):
     train_ds = CocoLlavaDataset(TRAIN_JSON, stage=stage, preload_features=True)
     val_ds   = CocoLlavaDataset(VAL_JSON,   stage=stage, preload_features=True)
 
+    mp_context = 'spawn' if num_workers > 0 else None
+
     train_dl = DataLoader(
         train_ds, batch_size=batch_size, shuffle=True,
         collate_fn=collate_fn, num_workers=num_workers,
-        persistent_workers=num_workers > 0,
+        multiprocessing_context=mp_context,
+        persistent_workers=False, 
     )
     val_dl = DataLoader(
         val_ds, batch_size=batch_size, shuffle=False,
         collate_fn=collate_fn, num_workers=num_workers,
-        persistent_workers=num_workers > 0,
+        multiprocessing_context=mp_context,
+        persistent_workers=False,
     )
     print(f"[stage {stage}] train={len(train_ds)} val={len(val_ds)}")
     return train_dl, val_dl
 
 
 def _trainer(stage: int, n_epochs: int) -> pl.Trainer:
+    num_gpus = torch.cuda.device_count() if DEVICE == "cuda" else 0
     return pl.Trainer(
         max_epochs=n_epochs,
-        accelerator="cuda", 
-        devices=1,
-        precision="16-mixed" if DEVICE == "cuda" else 32,
+        accelerator="gpu" if num_gpus > 0 else "cpu",
+        devices=num_gpus if num_gpus > 0 else 1,
+        strategy="ddp_notebook" if num_gpus > 1 else "auto", 
+        precision="16-mixed" if num_gpus > 0 else 32,
         log_every_n_steps=5,
         gradient_clip_val=1.0,
         default_root_dir=str(CKPT_DIR / f"stage{stage}"),
